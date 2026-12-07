@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TTOnE Blox</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif}
+:root{
+  --primary:#00b06b;--primary-dark:#008f56;--bg-dark:#0f1220;--bg-card:#1a1e33;
+  --bg-hover:#252a45;--text:#fff;--text-muted:#8b90b0;--accent:#7c3aed;--danger:#ef4444;
+}
+body{background:var(--bg-dark);color:var(--text);min-height:100vh;overflow-x:hidden}
+.hidden{display:none!important}
+
+/* ===== LOADER ===== */
+.loader-screen{position:fixed;inset:0;background:var(--bg-dark);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;z-index:9999;gap:20px}
+.loader-logo{font-size:3rem;font-weight:900;color:var(--primary);animation:pulse 1.5s infinite}
+.loader-logo span{color:var(--text)}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.loader-bar{width:300px;height:6px;background:var(--bg-card);border-radius:10px;overflow:hidden}
+.loader-fill{height:100%;width:0;background:linear-gradient(90deg,var(--primary),var(--accent));
+  animation:load 2.2s ease-in-out forwards}
+@keyframes load{to{width:100%}}
+
+/* ===== AUTH ===== */
+.auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at top,#1a1e33 0%,var(--bg-dark) 70%);padding:20px}
+.auth-container{background:var(--bg-card);padding:40px;border-radius:20px;width:100%;max-width:420px;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.05)}
+.auth-logo{font-size:2.2rem;font-weight:900;text-align:center;color:var(--primary);margin-bottom:8px}
+.auth-logo span{color:var(--text)}
+.auth-subtitle{text-align:center;color:var(--text-muted);margin-bottom:30px;font-size:.9rem}
+.auth-tabs{display:flex;gap:10px;margin-bottom:25px;background:var(--bg-dark);padding:5px;border-radius:12px}
+.auth-tab{flex:1;padding:12px;background:transparent;border:none;color:var(--text-muted);
+  cursor:pointer;border-radius:8px;font-weight:600;transition:.3s;font-size:.95rem}
+.auth-tab.active{background:var(--primary);color:#fff}
+.auth-form{display:none;flex-direction:column;gap:15px}
+.auth-form.active{display:flex}
+.input-group{display:flex;flex-direction:column;gap:6px}
+.input-group label{font-size:.85rem;color:var(--text-muted);font-weight:600}
+.input-group input{padding:14px 16px;background:var(--bg-dark);border:2px solid transparent;
+  border-radius:10px;color:var(--text);font-size:1rem;transition:.3s;outline:none}
+.input-group input:focus{border-color:var(--primary);background:#1e2238}
+.btn-primary{padding:14px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+  border:none;border-radius:10px;color:#fff;font-size:1rem;font-weight:700;cursor:pointer;
+  transition:.3s;margin-top:10px}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 25px rgba(0,176,107,.4)}
+.btn-large{padding:18px 40px;font-size:1.1rem}
+.auth-message{margin-top:15px;text-align:center;font-size:.9rem;min-height:20px}
+.auth-message.error{color:var(--danger)}
+.auth-message.success{color:var(--primary)}
+
+/* ===== CLIENT ===== */
+.client-screen{min-height:100vh;display:flex;flex-direction:column}
+.client-header{display:flex;align-items:center;justify-content:space-between;padding:15px 30px;
+  background:var(--bg-card);border-bottom:1px solid rgba(255,255,255,.05);position:sticky;top:0;
+  z-index:100;flex-wrap:wrap;gap:15px}
+.header-logo{font-size:1.5rem;font-weight:900;color:var(--primary)}
+.header-logo span{color:var(--text)}
+.header-nav{display:flex;gap:8px;flex-wrap:wrap}
+.nav-btn{padding:10px 18px;background:transparent;border:none;color:var(--text-muted);cursor:pointer;
+  border-radius:8px;font-weight:600;transition:.3s;font-size:.9rem}
+.nav-btn:hover{background:var(--bg-hover);color:var(--text)}
+.nav-btn.active{background:var(--primary);color:#fff}
+.header-user{display:flex;align-items:center;gap:12px}
+.avatar-mini{width:38px;height:38px;background:var(--bg-hover);border-radius:50%;display:flex;
+  align-items:center;justify-content:center;font-size:1.2rem;overflow:hidden}
+#userName{font-weight:600}
+.btn-logout{padding:8px 16px;background:transparent;border:2px solid var(--danger);color:var(--danger);
+  border-radius:8px;cursor:pointer;font-weight:600;transition:.3s}
+.btn-logout:hover{background:var(--danger);color:#fff}
+
+.client-main{flex:1;padding:30px;max-width:1400px;margin:0 auto;width:100%}
+.page{display:none}
+.page.active{display:block;animation:fadeIn .4s}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* Hero */
+.hero{background:linear-gradient(135deg,#1a1e33,#252a45);padding:60px 40px;border-radius:20px;
+  text-align:center;margin-bottom:40px;border:1px solid rgba(0,176,107,.2)}
+.hero h1{font-size:2.5rem;margin-bottom:15px;background:linear-gradient(90deg,var(--primary),var(--accent));
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{color:var(--text-muted);font-size:1.1rem;margin-bottom:30px}
+.section-title{font-size:1.6rem;margin-bottom:25px}
+
+/* Games */
+.games-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px}
+.game-card{background:var(--bg-card);border-radius:14px;overflow:hidden;transition:.3s;
+  border:1px solid rgba(255,255,255,.05)}
+.game-card:hover{transform:translateY(-6px);box-shadow:0 15px 40px rgba(0,0,0,.4);
+  border-color:var(--primary)}
+.game-thumb{width:100%;aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;
+  font-size:4rem;background:linear-gradient(135deg,#252a45,#1a1e33)}
+.game-info{padding:15px}
+.game-info h3{font-size:1.05rem;margin-bottom:6px}
+.game-info p{color:var(--text-muted);font-size:.85rem}
+.game-stats{display:flex;gap:12px;margin-top:10px;font-size:.8rem;color:var(--text-muted)}
+.search-bar{margin-bottom:25px}
+.search-bar input{width:100%;max-width:500px;padding:14px 20px;background:var(--bg-card);
+  border:2px solid transparent;border-radius:12px;color:var(--text);font-size:1rem;outline:none;transition:.3s}
+.search-bar input:focus{border-color:var(--primary)}
+
+/* ===== PROFILE ===== */
+.profile-layout{display:grid;grid-template-columns:380px 1fr;gap:30px;align-items:start}
+@media(max-width:900px){.profile-layout{grid-template-columns:1fr}}
+.profile-card{background:var(--bg-card);padding:35px 25px;border-radius:20px;text-align:center;
+  border:1px solid rgba(255,255,255,.05);position:sticky;top:100px}
+.profile-card h2{margin-bottom:6px}
+.profile-card>p{color:var(--text-muted);margin-bottom:25px;font-size:.9rem}
+.profile-stats{display:flex;gap:15px;justify-content:center;flex-wrap:wrap}
+.stat{display:flex;flex-direction:column;gap:5px;padding:18px 22px;background:var(--bg-dark);border-radius:12px;flex:1;min-width:100px}
+.stat-value{font-size:1.6rem;font-weight:800;color:var(--primary)}
+.stat-label{font-size:.8rem;color:var(--text-muted)}
+
+/* ===== AVATAR EDITOR ===== */
+.avatar-editor{background:var(--bg-card);border-radius:20px;padding:25px;
+  border:1px solid rgba(255,255,255,.05)}
+.avatar-editor h2{margin-bottom:20px;font-size:1.4rem}
+.editor-layout{display:grid;grid-template-columns:1fr 1fr;gap:25px}
+@media(max-width:700px){.editor-layout{grid-template-columns:1fr}}
+
+/* 3D Preview */
+.avatar-preview{background:radial-gradient(circle at 50% 30%,#252a45,#12142a);border-radius:16px;
+  min-height:420px;display:flex;align-items:flex-end;justify-content:center;position:relative;
+  overflow:hidden;padding-bottom:20px;perspective:800px}
+.avatar-preview::after{content:'';position:absolute;bottom:0;left:0;right:0;height:100px;
+  background:radial-gradient(ellipse at center,rgba(0,176,107,.25),transparent 70%);pointer-events:none}
+
+.avatar-model{position:relative;transform-style:preserve-3d;animation:float 3s ease-in-out infinite;z-index:2}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+
+/* Avatar parts */
+.av-head{width:70px;height:70px;border-radius:14px;margin:0 auto;position:relative;
+  transition:background .3s;box-shadow:inset -8px -8px 15px rgba(0,0,0,.25),inset 8px 8px 15px rgba(255,255,255,.1)}
+.av-face{position:absolute;inset:0}
+.av-eye{position:absolute;width:12px;height:12px;background:#111;border-radius:50%;top:26px}
+.av-eye.left{left:15px}
+.av-eye.right{right:15px}
+.av-eye::after{content:'';position:absolute;width:4px;height:4px;background:#fff;border-radius:50%;top:2px;left:2px}
+.av-mouth{position:absolute;width:20px;height:8px;border-bottom:3px solid #111;border-radius:0 0 20px 20px;bottom:12px;left:50%;transform:translateX(-50%)}
+
+.av-torso{width:80px;height:85px;margin:4px auto 0;border-radius:10px;position:relative;
+  transition:background .3s;box-shadow:inset -8px -8px 15px rgba(0,0,0,.25)}
+.av-arm{position:absolute;width:22px;height:80px;border-radius:10px;top:0;
+  transition:background .3s;box-shadow:inset -4px -4px 10px rgba(0,0,0,.25)}
+.av-arm.left{left:-26px;transform:rotate(8deg)}
+.av-arm.right{right:-26px;transform:rotate(-8deg)}
+.av-legs{display:flex;gap:6px;justify-content:center;margin-top:4px}
+.av-leg{width:32px;height:75px;border-radius:8px;transition:background .3s;
+  box-shadow:inset -5px -5px 12px rgba(0,0,0,.25)}
+
+/* Accessories */
+.av-hat{position:absolute;top:-30px;left:50%;transform:translateX(-50%);font-size:2.6rem;
+  filter:drop-shadow(0 4px 6px rgba(0,0,0,.5));z-index:3}
+.av-face-acc{position:absolute;top:18px;left:50%;transform:translateX(-50%);font-size:1.6rem;z-index:4}
+.av-neck{position:absolute;top:-6px;left:50%;transform:translateX(-50%);font-size:1.4rem;z-index:3}
+.av-back{position:absolute;top:15px;left:50%;transform:translateX(-50%) scaleX(-1);font-size:3rem;z-index:0;opacity:.85}
+
+/* Editor controls */
+.editor-controls{display:flex;flex-direction:column;gap:18px;max-height:520px;overflow-y:auto;padding-right:6px}
+.editor-controls::-webkit-scrollbar{width:6px}
+.editor-controls::-webkit-scrollbar-thumb{background:var(--bg-hover);border-radius:10px}
+
+.ctrl-group{background:var(--bg-dark);border-radius:12px;padding:16px}
+.ctrl-group h4{font-size:.85rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;
+  margin-bottom:12px;font-weight:700}
+.color-row{display:flex;gap:8px;flex-wrap:wrap}
+.color-swatch{width:34px;height:34px;border-radius:10px;cursor:pointer;border:3px solid transparent;
+  transition:.2s;position:relative}
+.color-swatch:hover{transform:scale(1.1)}
+.color-swatch.selected{border-color:#fff;box-shadow:0 0 0 2px var(--primary)}
+
+.acc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px}
+.acc-item{aspect-ratio:1;background:var(--bg-card);border-radius:10px;display:flex;align-items:center;
+  justify-content:center;font-size:1.6rem;cursor:pointer;border:2px solid transparent;transition:.2s}
+.acc-item:hover{background:var(--bg-hover);transform:scale(1.05)}
+.acc-item.selected{border-color:var(--primary);background:rgba(0,176,107,.15)}
+.acc-item.none{font-size:.75rem;color:var(--text-muted);font-weight:600}
+
+.part-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.part-tab{padding:8px 14px;background:var(--bg-card);border:none;border-radius:8px;color:var(--text-muted);
+  cursor:pointer;font-weight:600;font-size:.85rem;transition:.2s}
+.part-tab.active{background:var(--primary);color:#fff}
+
+.btn-random{width:100%;padding:14px;background:linear-gradient(135deg,var(--accent),#5b21b6);
+  border:none;border-radius:10px;color:#fff;font-weight:700;cursor:pointer;transition:.3s;font-size:.95rem}
+.btn-random:hover{transform:translateY(-2px);box-shadow:0 10px 25px rgba(124,58,237,.4)}
+.btn-save-av{width:100%;padding:14px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+  border:none;border-radius:10px;color:#fff;font-weight:700;cursor:pointer;transition:.3s;font-size:.95rem;margin-top:10px}
+.btn-save-av:hover{transform:translateY(-2px);box-shadow:0 10px 25px rgba(0,176,107,.4)}
+
+/* Toast */
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(100px);
+  background:var(--primary);color:#fff;padding:14px 28px;border-radius:12px;font-weight:600;
+  box-shadow:0 10px 30px rgba(0,0,0,.4);transition:.4s;z-index:2000;opacity:0}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.toast.error{background:var(--danger)}
+
+@media(max-width:768px){
+  .hero h1{font-size:1.8rem}.hero{padding:40px 20px}.client-main{padding:20px}
+  .header-nav{order:3;width:100%;justify-content:center}
+  .auth-container{padding:30px 20px}.profile-card{position:static}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader" class="loader-screen">
+  <div class="loader-logo">TTOnE<span>Blox</span></div>
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+  <p>Загрузка клиента...</p>
+</div>
+
+<!-- AUTH -->
+<div id="authScreen" class="auth-screen hidden">
+  <div class="auth-container">
+    <div class="auth-logo">TTOnE<span>Blox</span></div>
+    <p class="auth-subtitle">Твой путь в мир начинается здесь</p>
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-tab="login">Вход</button>
+      <button class="auth-tab" data-tab="register">Регистрация</button>
+    </div>
+    <form id="loginForm" class="auth-form active">
+      <div class="input-group"><label>Логин или Email</label>
+        <input type="text" id="loginUser" placeholder="Введите логин" required></div>
+      <div class="input-group"><label>Пароль</label>
+        <input type="password" id="loginPass" placeholder="Введите пароль" required></div>
+      <button type="submit" class="btn-primary">Войти в аккаунт</button>
+    </form>
+    <form id="registerForm" class="auth-form">
+      <div class="input-group"><label>Имя пользователя</label>
+        <input type="text" id="regUser" placeholder="Придумайте никнейм" required minlength="3"></div>
+      <div class="input-group"><label>Email</label>
+        <input type="email" id="regEmail" placeholder="your@email.com" required></div>
+      <div class="input-group"><label>Пароль</label>
+        <input type="password" id="regPass" placeholder="Минимум 6 символов" required minlength="6"></div>
+      <div class="input-group"><label>Повторите пароль</label>
+        <input type="password" id="regPass2" placeholder="Повторите пароль" required minlength="6"></div>
+      <button type="submit" class="btn-primary">Создать аккаунт</button>
+    </form>
+    <div id="authMessage" class="auth-message"></div>
+  </div>
+</div>
+
+<!-- CLIENT -->
+<div id="clientScreen" class="client-screen hidden">
+  <header class="client-header">
+    <div class="header-logo">TTOnE<span>Blox</span></div>
+    <nav class="header-nav">
+      <button class="nav-btn active" data-page="home">🏠 Главная</button>
+      <button class="nav-btn" data-page="games">🎮 Игры</button>
+      <button class="nav-btn" data-page="avatar">🧑‍🎨 Аватар</button>
+      <button class="nav-btn" data-page="profile">👤 Профиль</button>
+    </nav>
+    <div class="header-user">
+      <span id="userAvatar" class="avatar-mini">🎮</span>
+      <span id="userName">Player</span>
+      <button id="logoutBtn" class="btn-logout">Выйти</button>
+    </div>
+  </header>
+
+  <main class="client-main">
+    <!-- HOME -->
+    <section id="page-home" class="page active">
+      <div class="hero">
+        <h1>Добро пожаловать в TTOnE Blox</h1>
+        <p>Создай уникального персонажа и исследуй мир</p>
+        <button class="btn-primary btn-large" onclick="showPage('avatar')">🎨 Создать аватар</button>
+      </div>
+      <h2 class="section-title">🔥 Популярные игры</h2>
+      <div id="popularGames" class="games-grid"></div>
+    </section>
+
+    <!-- GAMES -->
+    <section id="page-games" class="page">
+      <h2 class="section-title">🎮 Каталог игр</h2>
+      <div class="search-bar"><input type="text" id="gameSearch" placeholder="Поиск игр..."></div>
+      <div id="allGames" class="games-grid"></div>
+    </section>
+
+    <!-- AVATAR EDITOR -->
+    <section id="page-avatar" class="page">
+      <div class="avatar-editor">
+        <h2>🧑‍🎨 Редактор аватара</h2>
+        <div class="editor-layout">
+          <!-- Preview -->
+          <div class="avatar-preview">
+            <div class="avatar-model">
+              <div class="av-head" id="previewHead">
+                <div class="av-face">
+                  <div class="av-eye left"></div>
+                  <div class="av-eye right"></div>
+                  <div class="av-mouth"></div>
+                </div>
+                <div class="av-hat" id="previewHat"></div>
+                <div class="av-face-acc" id="previewFaceAcc"></div>
+              </div>
+              <div class="av-torso" id="previewTorso">
+                <div class="av-arm left" id="previewArmL"></div>
+                <div class="av-arm right" id="previewArmR"></div>
+                <div class="av-neck" id="previewNeck"></div>
+                <div class="av-back" id="previewBack"></div>
+              </div>
+              <div class="av-legs">
+                <div class="av-leg" id="previewLegL"></div>
+                <div class="av-leg" id="previewLegR"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Controls -->
+          <div class="editor-controls">
+            <div class="ctrl-group">
+              <h4>Часть тела</h4>
+              <div class="part-tabs">
+                <button class="part-tab active" data-part="head">Голова</button>
+                <button class="part-tab" data-part="torso">Торс</button>
+                <button class="part-tab" data-part="arms">Руки</button>
+                <button class="part-tab" data-part="legs">Ноги</button>
+              </div>
+              <div class="color-row" id="colorRow"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <h4>🎩 Головной убор</h4>
+              <div class="acc-grid" id="hatGrid"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <h4>😎 Аксессуар на лицо</h4>
+              <div class="acc-grid" id="faceGrid"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <h4>📿 Шея / спина</h4>
+              <div class="acc-grid" id="neckGrid"></div>
+            </div>
+
+            <button class="btn-random" id="randomBtn">🎲 Случайный аватар</button>
+            <button class="btn-save-av" id="saveAvatarBtn">💾 Сохранить аватар</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="page-profile" class="page">
+      <div class="profile-layout">
+        <div class="profile-card">
+          <h2 id="profileName">Player</h2>
+          <p id="profileEmail">email@example.com</p>
+          <div id="profileMiniAvatar"></div>
+          <div class="profile-stats" style="margin-top:25px">
+            <div class="stat"><span class="stat-value" id="statGames">0</span><span class="stat-label">Игр в каталоге</span></div>
+            <div class="stat"><span class="stat-value" id="statSaved">0</span><span class="stat-label">Сохранений</span></div>
+          </div>
+        </div>
+        <div class="avatar-editor">
+          <h2>👤 Мой аватар</h2>
+          <div class="avatar-preview" style="min-height:360px">
+            <div class="avatar-model" id="profileAvatarModel"></div>
+          </div>
+          <button class="btn-primary" style="width:100%;margin-top:20px" onclick="showPage('avatar')">
+            ✏️ Изменить аватар
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ============ UTILS ============ */
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+function hashPass(p){let h=0;for(let i=0;i<p.length;i++){h=((h<<5)-h)+p.charCodeAt(i);h|=0;}return 'h'+Math.abs(h).toString(36);}
+function showAuthMsg(t,type='error'){const m=$('#authMessage');m.textContent=t;m.className='auth-message '+type;
+  setTimeout(()=>{m.textContent='';m.className='auth-message';},4000);}
+function toast(t,type='success'){const el=$('#toast');el.textContent=t;el.className='toast '+type;
+  setTimeout(()=>el.classList.add('show'),10);setTimeout(()=>el.classList.remove('show'),2500);}
+
+/* ============ STATE ============ */
+let currentUser=null;
+
+/* Avatar defaults (как в Roblox — блочный персонаж) */
+const DEFAULT_AVATAR={
+  head:'#f5c98e', torso:'#00b06b', arms:'#f5c98e', legs:'#2d3a5e',
+  hat:'', faceAcc:'', neck:'', back:''
+};
+
+const COLORS=[
+  '#f5c98e','#e0ac69','#c68642','#8d5524','#ffdbac',
+  '#ffffff','#d1d5db','#6b7280','#111827',
+  '#ef4444','#f97316','#f59e0b','#eab308','#84cc16',
+  '#22c55e','#00b06b','#10b981','#14b8a6','#06b6d4',
+  '#0ea5e9','#3b82f6','#6366f1','#7c3aed','#a855f7',
+  '#d946ef','#ec4899','#f43f5e','#78350f','#1e293b'
+];
+
+const HATS=['','🎩','👑','🧢','⛑️','🎓','👒','🪖','👷','🤠','🦄','🎃','🎄','👽','🐲'];
+const FACE_ACC=['','🕶️','👓','🥽','👁️','🎭','🧐','😷','🤿'];
+const NECK=['','🧣','📿','🎧','🦋','💎','🔮'];
+const BACK=['','🦸','🎒','🪽','🐉','🔥','⭐'];
+
+let avatar={...DEFAULT_AVATAR};
+let activePart='head';
+
+/* ============ LOADER & SESSION ============ */
+window.addEventListener('DOMContentLoaded',()=>{
+  setTimeout(()=>{
+    $('#loader').classList.add('hidden');
+    const saved=localStorage.getItem('ttone_session');
+    if(saved){
+      try{currentUser=JSON.parse(saved);enterClient();}
+      catch{$('#authScreen').classList.remove('hidden');}
+    }else{
+      $('#authScreen').classList.remove('hidden');
+    }
+  },2200);
+  initAuth();
+  renderCatalog();
+});
+
+/* ============ AUTH ============ */
+function initAuth(){
+  $$('.auth-tab').forEach(tab=>tab.addEventListener('click',()=>{
+    $$('.auth-tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');
+    $$('.auth-form').forEach(f=>f.classList.remove('active'));
+    $('#'+tab.dataset.tab+'Form').classList.add('active');
+  }));
+
+  $('#registerForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const username=$('#regUser').value.trim();
+    const email=$('#regEmail').value.trim();
+    const pass=$('#regPass').value, pass2=$('#regPass2').value;
+    if(pass!==pass2)return showAuthMsg('Пароли не совпадают');
+    if(username.length<3)return showAuthMsg('Никнейм слишком короткий');
+    const users=JSON.parse(localStorage.getItem('ttone_users')||'{}');
+    if(users[username.toLowerCase()])return showAuthMsg('Этот никнейм занят');
+    if(Object.values(users).some(u=>u.email===email))return showAuthMsg('Email уже используется');
+    users[username.toLowerCase()]={username,email,passHash:hashPass(pass),createdAt:Date.now()};
+    localStorage.setItem('ttone_users',JSON.stringify(users));
+    showAuthMsg('Аккаунт создан! Выполняется вход...','success');
+    setTimeout(()=>{
+      currentUser={username,email};
+      localStorage.setItem('ttone_session',JSON.stringify(currentUser));
+      enterClient();
+    },900);
+  });
+
+  $('#loginForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const login=$('#loginUser').value.trim().toLowerCase();
+    const pass=$('#loginPass').value;
+    const users=JSON.parse(localStorage.getItem('ttone_users')||'{}');
+    const user=users[login]||Object.values(users).find(u=>u.email.toLowerCase()===login);
+    if(!user)return showAuthMsg('Пользователь не найден');
+    if(user.passHash!==hashPass(pass))return showAuthMsg('Неверный пароль');
+    currentUser={username:user.username,email:user.email};
+    localStorage.setItem('ttone_session',JSON.stringify(currentUser));
+    showAuthMsg('Успешный вход!','success');
+    setTimeout(enterClient,500);
+  });
+
+  $('#logoutBtn').addEventListener('click',()=>{
+    localStorage.removeItem('ttone_session');
+    currentUser=null;
+    $('#clientScreen').classList.add('hidden');
+    $('#authScreen').classList.remove('hidden');
+    $('#loginForm').reset();$('#registerForm').reset();
+  });
+}
+
+/* ============ CLIENT ============ */
+function enterClient(){
+  $('#authScreen').classList.add('hidden');
+  $('#clientScreen').classList.remove('hidden');
+  $('#userName').textContent=currentUser.username;
+  $('#profileName').textContent=currentUser.username;
+  $('#profileEmail').textContent=currentUser.email;
+
+  // загрузка аватара
+  const saved=localStorage.getItem('ttone_avatar_'+currentUser.username);
+  avatar=saved?JSON.parse(saved):{...DEFAULT_AVATAR};
+
+  initClientNav();
+  initAvatarEditor();
+  renderAvatarPreview();
+  updateHeaderAvatar();
+  updateProfileStats();
+}
+
+function initClientNav(){
+  $$('.nav-btn').forEach(btn=>btn.addEventListener('click',()=>{
+    showPage(btn.dataset.page);
+  }));
+  $('#gameSearch').addEventListener('input',filterGames);
+}
+
+function showPage(page){
+  $$('.page').forEach(p=>p.classList.remove('active'));
+  $('#page-'+page).classList.add('active');
+  $$('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+  if(page==='profile')updateProfileStats();
+}
+
+/* ============ CATALOG (без запуска) ============ */
+const GAMES=[
+  {id:1,title:'Mega Obby',desc:'Классический обби',icon:'🏃',plays:'1.2M',rating:'4.8'},
+  {id:2,title:'Factory Tycoon',desc:'Построй империю',icon:'🏭',plays:'890K',rating:'4.6'},
+  {id:3,title:'Speed Parkour',desc:'Паркур на скорость',icon:'⚡',plays:'650K',rating:'4.7'},
+  {id:4,title:'Combat Arena',desc:'PvP бои',icon:'⚔️',plays:'1.5M',rating:'4.9'},
+  {id:5,title:'Life Simulator',desc:'Симулятор жизни',icon:'🌆',plays:'2.1M',rating:'4.5'},
+  {id:6,title:'Turbo Racing',desc:'Гонки на выживание',icon:'🏎️',plays:'780K',rating:'4.4'},
+  {id:7,title:'Nightmare House',desc:'Хоррор-квест',icon:'👻',plays:'430K',rating:'4.3'},
+  {id:8,title:'Rainbow Obby',desc:'Радужное приключение',icon:'🌈',plays:'320K',rating:'4.6'}
+];
+
+function renderCatalog(){
+  const card=g=>`<div class="game-card">
+    <div class="game-thumb">${g.icon}</div>
+    <div class="game-info"><h3>${g.title}</h3><p>${g.desc}</p>
+      <div class="game-stats"><span>👥 ${g.plays}</span><span>⭐ ${g.rating}</span></div>
+    </div></div>`;
+  $('#popularGames').innerHTML=GAMES.slice(0,4).map(card).join('');
+  $('#allGames').innerHTML=GAMES.map(card).join('');
+}
+
+function filterGames(){
+  const q=$('#gameSearch').value.toLowerCase();
+  const f=GAMES.filter(g=>g.title.toLowerCase().includes(q)||g.desc.toLowerCase().includes(q));
+  const card=g=>`<div class="game-card">
+    <div class="game-thumb">${g.icon}</div>
+    <div class="game-info"><h3>${g.title}</h3><p>${g.desc}</p>
+      <div class="game-stats"><span>👥 ${g.plays}</span><span>⭐ ${g.rating}</span></div>
+    </div></div>`;
+  $('#allGames').innerHTML=f.length?f.map(card).join(''):'<p style="color:var(--text-muted)">Ничего не найдено</p>';
+}
+
+/* ============ AVATAR EDITOR ============ */
+function initAvatarEditor(){
+  // Части тела
+  $$('.part-tab').forEach(tab=>tab.addEventListener('click',()=>{
+    $$('.part-tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    activePart=tab.dataset.part;
+    renderColorRow();
+  }));
+
+  // Аксессуары
+  renderAccGrid('#hatGrid',HATS,'hat');
+  renderAccGrid('#faceGrid',FACE_ACC,'faceAcc');
+  renderAccGrid('#neckGrid',NECK,'neck');
+
+  // Кнопки
+  $('#randomBtn').addEventListener('click',randomAvatar);
+  $('#saveAvatarBtn').addEventListener('click',saveAvatar);
+
+  renderColorRow();
+  updateAccSelection();
+}
+
+function renderColorRow(){
+  const row=$('#colorRow');
+  row.innerHTML=COLORS.map(c=>`<div class="color-swatch ${avatar[activePart]===c?'selected':''}" 
+    style="background:${c}" data-color="${c}"></div>`).join('');
+  $$('#colorRow .color-swatch').forEach(s=>s.addEventListener('click',()=>{
+    avatar[activePart]=s.dataset.color;
+    renderColorRow();
+    renderAvatarPreview();
+    updateHeaderAvatar();
+  }));
+}
+
+function renderAccGrid(sel,list,key){
+  const grid=$(sel);
+  grid.innerHTML=list.map((a,i)=>a
+    ?`<div class="acc-item ${avatar[key]===a?'selected':''}" data-val="${a}">${a}</div>`
+    :`<div class="acc-item none ${avatar[key]===''?'selected':''}" data-val="">Нет</div>`
+  ).join('');
+  $$(sel+' .acc-item').forEach(item=>item.addEventListener('click',()=>{
+    avatar[key]=item.dataset.val;
+    updateAccSelection();
+    renderAvatarPreview();
+    updateHeaderAvatar();
+  }));
+}
+
+function updateAccSelection(){
+  const pairs=[['#hatGrid','hat'],['#faceGrid','faceAcc'],['#neckGrid','neck']];
+  pairs.forEach(([sel,key])=>{
+    $$(sel+' .acc-item').forEach(item=>{
+      item.classList.toggle('selected',item.dataset.val===avatar[key]);
+    });
+  });
+}
+
+function renderAvatarPreview(){
+  const set=(id,color)=>{const el=$(id);if(el)el.style.background=color;};
+  set('#previewHead',avatar.head);
+  set('#previewTorso',avatar.torso);
+  set('#previewArmL',avatar.arms);
+  set('#previewArmR',avatar.arms);
+  set('#previewLegL',avatar.legs);
+  set('#previewLegR',avatar.legs);
+  $('#previewHat').textContent=avatar.hat;
+  $('#previewFaceAcc').textContent=avatar.faceAcc;
+  $('#previewNeck').textContent=avatar.neck;
+  $('#previewBack').textContent=avatar.back;
+}
+
+function randomAvatar(){
+  const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+  avatar={
+    head:pick(COLORS),torso:pick(COLORS),arms:pick(COLORS),legs:pick(COLORS),
+    hat:pick(HATS),faceAcc:pick(FACE_ACC),neck:pick(NECK),back:pick(BACK)
+  };
+  renderColorRow();updateAccSelection();renderAvatarPreview();updateHeaderAvatar();
+  toast('🎲 Случайный аватар создан!');
+}
+
+function saveAvatar(){
+  if(!currentUser)return;
+  localStorage.setItem('ttone_avatar_'+currentUser.username,JSON.stringify(avatar));
+  // счётчик сохранений
+  const k='ttone_saves_'+currentUser.username;
+  const n=parseInt(localStorage.getItem(k)||'0')+1;
+  localStorage.setItem(k,n);
+  updateProfileStats();
+  toast('💾 Аватар сохранён!');
+}
+
+function updateHeaderAvatar(){
+  const el=$('#userAvatar');
+  if(!el)return;
+  el.style.background=avatar.torso;
+  el.textContent=avatar.hat||'🎮';
+  el.style.fontSize='1rem';
+}
+
+function updateProfileStats(){
+  if(!currentUser)return;
+  $('#statGames').textContent=GAMES.length;
+  const saves=parseInt(localStorage.getItem('ttone_saves_'+currentUser.username)||'0');
+  $('#statSaved').textContent=saves;
+
+  // мини-аватар в профиле
+  const model=$('#profileAvatarModel');
+  if(model){
+    model.innerHTML=`
+      <div class="av-head" style="background:${avatar.head}">
+        <div class="av-face"><div class="av-eye left"></div><div class="av-eye right"></div><div class="av-mouth"></div></div>
+        <div class="av-hat">${avatar.hat}</div>
+        <div class="av-face-acc">${avatar.faceAcc}</div>
+      </div>
+      <div class="av-torso" style="background:${avatar.torso}">
+        <div class="av-arm left" style="background:${avatar.arms}"></div>
+        <div class="av-arm right" style="background:${avatar.arms}"></div>
+        <div class="av-neck">${avatar.neck}</div>
+        <div class="av-back">${avatar.back}</div>
+      </div>
+      <div class="av-legs">
+        <div class="av-leg" style="background:${avatar.legs}"></div>
+        <div class="av-leg" style="background:${avatar.legs}"></div>
+      </div>`;
+  }
+}
+</script>
+</body>
+</html>
